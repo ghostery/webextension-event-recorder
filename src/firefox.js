@@ -1,31 +1,36 @@
-import { remote } from "webdriverio";
-import getPort from "get-port";
-import { connect } from "../node_modules/web-ext/lib/firefox/remote.js";
+import fs from "node:fs";
+import path from "node:path";
+import webExt from "web-ext";
 
-import { getExtensionPath, extensionId, getManifest } from "./extension.js";
+import { BINARY } from "./env.js";
 
-export async function getFirefox({ headless = true } = {}) {
-  const rppPort = await getPort();
-  const browser = await remote({
-    capabilities: {
-      browserName: "firefox",
-      "moz:firefoxOptions": {
-        args: [
-          `--start-debugger-server=${rppPort}`,
-          headless ? '-headless' : undefined,
-        ].filter(Boolean),
-        prefs: {
-          "devtools.chrome.enabled": true,
-          "devtools.debugger.prompt-connection": false,
-          "devtools.debugger.remote-enabled": true,
-          "extensions.webextensions.uuids": JSON.stringify({
-            [getManifest().browser_specific_settings.gecko.id]: extensionId,
-          }),
-        },
-      },
+const EXTENSION_UUID = "hoiglcaaplgojoakdeoicoabmoboonik";
+
+export async function launchFirefox({ extensionPath, headless }) {
+  const manifest = JSON.parse(fs.readFileSync(path.join(extensionPath, "manifest.json")));
+  const runner = await webExt.cmd.run({
+    sourceDir: extensionPath,
+    target: ["firefox-desktop"],
+    firefox: BINARY || undefined,
+    startUrl: "about:blank",
+    args: headless ? ["-headless"] : [],
+    pref: {
+      // without it every run gets a random moz-extension:// origin, which ends up in the recordings;
+      // web-ext writes the value into user.js verbatim, hence the escaped quotes
+      "extensions.webextensions.uuids": JSON.stringify({
+        [manifest.browser_specific_settings.gecko.id]: EXTENSION_UUID,
+      }).replaceAll('"', '\\"'),
     },
+    noInput: true,
+    noReload: true,
   });
-  const rdp = await connect(rppPort);
-  await rdp.installTemporaryAddon(getExtensionPath());
-  return browser;
+  const exited = new Promise((resolve) => runner.registerCleanup(resolve));
+
+  return {
+    exited,
+    async close() {
+      await runner.exit();
+      await exited;
+    },
+  };
 }

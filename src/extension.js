@@ -1,21 +1,12 @@
-import path from "node:path";
 import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 import { PROJECT_ROOT_PATH } from "./path.js";
-import { BROWSER } from "./env.js";
 
-export function getExtensionPath() {
-  return path.join(PROJECT_ROOT_PATH, "extension");
-}
-
-export const extensionId = 'hoiglcaaplgojoakdeoicoabmoboonik';
-
-export function getManifest() {
-  return JSON.parse(fs.readFileSync(path.join(getExtensionPath(), 'manifest.json')));
-}
-
-export function getExtensionUrl(path) {
-  if (BROWSER === "firefox") {
-    return `moz-extension://${extensionId}/${path}`;
-  }
-  return `chrome-extension://${extensionId}/${path}`;
+export function prepareExtension(controlUrl) {
+  const extensionPath = fs.mkdtempSync(path.join(os.tmpdir(), "webextension-event-recorder-extension-"));
+  fs.cpSync(path.join(PROJECT_ROOT_PATH, "extension"), extensionPath, { recursive: true });
+  fs.writeFileSync(path.join(extensionPath, "config.json"), JSON.stringify({ controlUrl }));
+  return extensionPath;
 }
