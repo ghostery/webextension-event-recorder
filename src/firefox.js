@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { Browser } from "@puppeteer/browsers";
 import webExt from "web-ext";
 
+import { installLatestStable } from "./browsers.js";
 import { BINARY } from "./env.js";
 
 const EXTENSION_UUID = "hoiglcaaplgojoakdeoicoabmoboonik";
@@ -11,7 +13,7 @@ export async function launchFirefox({ extensionPath, headless }) {
   const runner = await webExt.cmd.run({
     sourceDir: extensionPath,
     target: ["firefox-desktop"],
-    firefox: BINARY || undefined,
+    firefox: BINARY || (await installLatestStable(Browser.FIREFOX)),
     startUrl: "about:blank",
     args: headless ? ["-headless"] : [],
     pref: {

@@ -14,7 +14,15 @@ No WebDriver is involved, as websites can detect it. The browser is started as a
 
 * the extension sends every recorded event back to the control server, which writes them to `output`.
 
-Chrome scenarios run in Chrome for Testing, which is downloaded on first use, as branded Chrome no longer accepts `--load-extension`. Firefox scenarios run in the Firefox installed on the machine, where the extension is installed as a temporary add-on.
+## Browser versions
+
+Recordings do not depend on the browsers installed on the machine. Every run resolves the latest stable release of the browser and downloads it with `@puppeteer/browsers` to `node_modules/.cache/browsers`, unless it is already there:
+
+* Chrome scenarios run in Chrome for Testing, as branded Chrome no longer accepts `--load-extension`,
+
+* Firefox scenarios run in the Firefox release published on `archive.mozilla.org`, where the extension is installed as a temporary add-on. Unpacking it needs `xz` on Linux.
+
+Use `--binary <PATH>` to record with another build.
 
 ## Prepare
 
