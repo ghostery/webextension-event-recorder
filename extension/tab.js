@@ -100,6 +100,18 @@ if (config) {
       const { url } = await getSteeredTab();
       return url;
     },
+    async getBrowserInfo() {
+      const { userAgent } = navigator;
+      // Firefox only
+      if (chrome.runtime.getBrowserInfo) {
+        const { name, version, buildID } = await chrome.runtime.getBrowserInfo();
+        return { name, version, buildId: buildID, userAgent };
+      }
+      // the user agent of Chrome carries the major version only
+      const { fullVersionList } = await navigator.userAgentData.getHighEntropyValues(['fullVersionList']);
+      const { brand, version } = fullVersionList.find(({ brand }) => brand === 'Chromium');
+      return { name: brand, version, userAgent };
+    },
     flush,
   };
 

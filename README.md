@@ -24,6 +24,8 @@ Recordings do not depend on the browsers installed on the machine. Every run res
 
 Use `--binary <PATH>` to record with another build.
 
+Every run asks the running browser for its name and exact version and saves them to `output/browser_<BROWSER>.json`, together with the names of the recordings made by that run. The events logs stay free of anything but events. Releases get the file uploaded next to the recordings.
+
 ## Prepare
 
 Install dependencies with `npm ci`.

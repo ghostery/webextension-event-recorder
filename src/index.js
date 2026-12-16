@@ -1,11 +1,14 @@
-import { saveEvents } from "./output.js";
+import { saveBrowser, saveEvents } from "./output.js";
 import { getScenarios, runScenario } from "./scenarios.js";
 import { startSession } from "./session.js";
 import { ONLY, COMPRESS, HEADFUL } from "./env.js";
 
 const session = await startSession({ headless: !HEADFUL });
+const recordings = [];
 
 try {
+  console.warn(`recording with ${session.browserInfo.name} ${session.browserInfo.version}`);
+
   for (const scenario of getScenarios()) {
     if (ONLY && !scenario.startsWith(ONLY)) {
       continue;
@@ -23,9 +26,10 @@ try {
       const events = session.control.eventsBetween(start, end);
       console.warn(`scenario ${scenario}: recorder ${events.length} events`);
 
-      saveEvents(scenario, events, {
+      recordings.push(saveEvents(scenario, events, {
         compress: COMPRESS,
-      });
+      }));
+      saveBrowser(session.browserInfo, recordings);
     } catch(e) {
       console.warn(`scenario ${scenario}: Error`);
       throw e;
