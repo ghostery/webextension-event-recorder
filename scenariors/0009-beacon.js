@@ -46,10 +46,9 @@ export default async function (browser, scenarioName) {
     }).listen(8082, () => {});
 
     await browser.navigateTo("http://search.localhost:8080");
-    const result = await browser.$("#result");
-    await result.click();
+    await browser.click("#result");
     await browser.waitUntil(async function () {
-      return await browser.execute(() => window.location.href.startsWith("http://landing.localhost:8081"));
+      return (await browser.getUrl()).startsWith("http://landing.localhost:8081");
     });
     await new Promise(r => setTimeout(r, 1000));
   } finally {

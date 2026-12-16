@@ -1,51 +1,32 @@
-import { evaluate } from "./bidi.js";
-import { getChrome } from "./chrome.js";
-import { getFirefox } from "./firefox.js";
-import { getExtensionUrl } from "./extension.js";
 import { saveEvents } from "./output.js";
-import { BROWSER, COMPRESS, SCENARIO } from "./env.js";
+import { startSession } from "./session.js";
+import { COMPRESS, SCENARIO } from "./env.js";
 
 if (!SCENARIO) {
   throw new Error('--scenario <NAME> has to be specified when --record is in use');
 }
 
-const browser = await (BROWSER === "firefox" ? getFirefox({ headless: false }) : getChrome({ headless: false }));
-
-let recordingStart;
+const session = await startSession({ headless: false });
 
 try {
-  const recorder = await browser.newWindow(getExtensionUrl('tab.html'));
+  const recordingStart = Date.now();
 
-  recordingStart = Date.now()
+  const browserExited = await Promise.race([
+    session.control.idle.then(() => false),
+    session.browser.exited.then(() => true),
+  ]);
 
-  const actor = await browser.newWindow('about:blank');
+  if (!browserExited) {
+    // let the events of the closing tabs and windows arrive
+    await new Promise(r => setTimeout(r, 1000));
+    await session.control.flushEvents();
+  }
 
-  // await actor window being closed which indicates the end of recording
-  await new Promise((resolve) => {
-    const interval = setInterval(async () => {
-      const currentWindowHandles = await browser.getWindowHandles();
-      if (!currentWindowHandles.includes(actor)) {
-        clearInterval(interval);
-        resolve();
-      }
-    }, 1000);
-  });
-
-  const recordingEnd = Date.now();
-  await browser.switchToWindow(recorder)
-
-  // Ensure that the recorder tab is focus
-  await browser.waitUntil(async () => {
-    return (await browser.getTitle()) === "WebExtension Event Recorder";
-  });
-
-  let events = await evaluate(browser, recorder, "window.events");
-  events = events.filter(event => event.startedAt > recordingStart && event.startedAt < recordingEnd);
+  const events = session.control.eventsBetween(recordingStart, Date.now());
 
   saveEvents(SCENARIO, events, {
     compress: COMPRESS,
   });
-
 } finally {
-  await browser.deleteSession();
+  await session.close();
 }

@@ -19,10 +19,9 @@ export default async function (browser, scenarioName) {
       res.end();
     }).listen(8080, ()=> {});
     await browser.navigateTo("http://localhost:8080");
-    const result = await browser.$("#result");
-    await result.click();
+    await browser.click("#result");
     await browser.waitUntil(async function () {
-      return await browser.execute(() => window.location.href === "http://localhost:8080/result");
+      return (await browser.getUrl()) === "http://localhost:8080/result";
     });
     // TODO: required for Firefox - find something to wait for that will be faster
     await new Promise(r => setTimeout(r, 1000));

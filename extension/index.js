@@ -76,3 +76,16 @@ Object.entries({
     }
   });
 });
+
+let recorderOpened = false;
+
+function openRecorder() {
+  if (recorderOpened) {
+    return;
+  }
+  recorderOpened = true;
+  chrome.windows.create({ url: chrome.runtime.getURL('tab.html') });
+}
+
+chrome.runtime.onInstalled.addListener(openRecorder);
+chrome.runtime.onStartup.addListener(openRecorder);

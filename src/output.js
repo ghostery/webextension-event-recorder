@@ -1,6 +1,6 @@
 import path from "node:path";
 import fs from "node:fs";
-import brotli from "brotli";
+import zlib from "node:zlib";
 
 import { PROJECT_ROOT_PATH } from "./path.js";
 import { BROWSER }from "./env.js";
@@ -18,7 +18,11 @@ export function saveEvents(scenario, events, { compress = false } = {}) {
 
   if (compress) {
     outputFilePath += ".br";
-    output = brotli.compress(Buffer.from(output, "utf8"), true)
+    output = zlib.brotliCompressSync(output, {
+      params: {
+        [zlib.constants.BROTLI_PARAM_MODE]: zlib.constants.BROTLI_MODE_TEXT,
+      },
+    });
   }
 
   fs.writeFileSync(outputFilePath, output);

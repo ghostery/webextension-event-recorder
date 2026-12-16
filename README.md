@@ -2,6 +2,20 @@
 
 WebExtension Event Recorder is a browser automation tool that records series of `events` that a web-extension would receive.
 
+## How it works
+
+No WebDriver is involved, as websites can detect it. The browser is started as a regular process with the recorder extension loaded:
+
+* the runner starts a control server on `127.0.0.1` and launches the browser,
+
+* the extension opens its recorder page, which connects to the control server,
+
+* the control server streams steering commands (navigate, click, ...) which the extension executes with regular WebExtension APIs,
+
+* the extension sends every recorded event back to the control server, which writes them to `output`.
+
+Chrome scenarios run in Chrome for Testing, which is downloaded on first use, as branded Chrome no longer accepts `--load-extension`. Firefox scenarios run in the Firefox installed on the machine, where the extension is installed as a temporary add-on.
+
 ## Prepare
 
 Install dependencies with `npm ci`.
@@ -18,6 +32,24 @@ You can re-play scripted `scenariors` of browser interactions:
 
 `--only <SCENARIOR PREFIX>` allows to run scenariors that start with file names starting with given prefix
 
+`--headful` shows the browser window, by default scenariors run headless
+
+`--binary <PATH>` uses given browser binary
+
+`--compress` saves the output compressed with brotli
+
+### Writing scenariors
+
+A scenarior is a module with a default export `async function (browser, scenarioName)`. The `browser` steers the first tab that is not the recorder:
+
+* `browser.navigateTo(url)` navigates and waits for the page to load
+
+* `browser.click(selector)` clicks the first element matching the selector
+
+* `browser.getUrl()` returns the current url
+
+* `browser.waitUntil(condition)` waits until the async `condition` returns a truthy value
+
 ## Manual recordings
 
 To record events from manually controlled session use:
@@ -26,4 +58,14 @@ To record events from manually controlled session use:
 
 * for Firefox: `npm run record.firefox -- --scenario <NAME>`
 
-Recording session will end once the browser window is closed.
+Recording session will end once all tabs other than the recorder are closed, or the browser is quit.
+
+## What a website can still notice
+
+* a steered navigation is not a typed one: Chrome sends it with `Sec-Fetch-Site: cross-site`, Firefox with `Sec-Fetch-Site: same-origin`, both without `Sec-Fetch-User`, and Chrome reports the `link` transition type,
+
+* a steered click is synthetic, its event has `isTrusted` set to `false`,
+
+* headless Chrome announces itself as `HeadlessChrome` in the user agent, use `--headful` against real websites,
+
+* Chrome for Testing has no `Google Chrome` brand in its client hints.
