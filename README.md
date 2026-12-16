@@ -70,6 +70,18 @@ To record events from manually controlled session use:
 
 Recording session will end once all tabs other than the recorder are closed, or the browser is quit.
 
+## Checking recordings
+
+`npm run check.chrome` and `npm run check.firefox` read the recordings listed in `output/browser_<BROWSER>.json` and fail if:
+
+* a recording has no `webNavigation.onCommitted` event, or one without a `documentId`,
+
+* a recording has requests other than `main_frame` ones, but no `webRequest` event with a `documentId`.
+
+Not every event has a `documentId` in a healthy recording: `webNavigation.onBeforeNavigate` and `main_frame` requests never do, and neither do requests that outlive their document, like a beacon sent on `pagehide` in Chrome.
+
+Both workflows run the checks after recording, so a release never gets recordings that fail them.
+
 ## What a website can still notice
 
 * a steered navigation is not a typed one: Chrome sends it with `Sec-Fetch-Site: cross-site`, Firefox with `Sec-Fetch-Site: same-origin`, both without `Sec-Fetch-User`, and Chrome reports the `link` transition type,

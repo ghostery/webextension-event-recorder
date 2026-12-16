@@ -18,8 +18,14 @@ jobs:
       - name: Record Chrome
         run: npm run start.chrome -- --compress
 
+      - name: Check Chrome recordings
+        run: npm run check.chrome
+
       - name: Record Firefox
         run: npm run start.firefox -- --compress
+
+      - name: Check Firefox recordings
+        run: npm run check.firefox
 
       - name: Upload artifacts
         uses: softprops/action-gh-release@v3
