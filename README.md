@@ -14,7 +14,17 @@ No WebDriver is involved, as websites can detect it. The browser is started as a
 
 * the extension sends every recorded event back to the control server, which writes them to `output`.
 
-Chrome scenarios run in Chrome for Testing, which is downloaded on first use, as branded Chrome no longer accepts `--load-extension`. Firefox scenarios run in the Firefox installed on the machine, where the extension is installed as a temporary add-on.
+## Browser versions
+
+Recordings do not depend on the browsers installed on the machine. Every run resolves the latest stable release of the browser and downloads it with `@puppeteer/browsers` to `node_modules/.cache/browsers`, unless it is already there:
+
+* Chrome scenarios run in Chrome for Testing, as branded Chrome no longer accepts `--load-extension`,
+
+* Firefox scenarios run in the Firefox release published on `archive.mozilla.org`, where the extension is installed as a temporary add-on. Unpacking it needs `xz` on Linux.
+
+Use `--binary <PATH>` to record with another build.
+
+Every run asks the running browser for its name and exact version and saves them to `output/browser_<BROWSER>.json`, together with the names of the recordings made by that run. The events logs stay free of anything but events. Releases get the file uploaded next to the recordings.
 
 ## Prepare
 
@@ -59,6 +69,18 @@ To record events from manually controlled session use:
 * for Firefox: `npm run record.firefox -- --scenario <NAME>`
 
 Recording session will end once all tabs other than the recorder are closed, or the browser is quit.
+
+## Checking recordings
+
+`npm run check.chrome` and `npm run check.firefox` read the recordings listed in `output/browser_<BROWSER>.json` and fail if:
+
+* a recording has no `webNavigation.onCommitted` event, or one without a `documentId`,
+
+* a recording has requests other than `main_frame` ones, but no `webRequest` event with a `documentId`.
+
+Not every event has a `documentId` in a healthy recording: `webNavigation.onBeforeNavigate` and `main_frame` requests never do, and neither do requests that outlive their document, like a beacon sent on `pagehide` in Chrome.
+
+Both workflows run the checks after recording, so a release never gets recordings that fail them.
 
 ## What a website can still notice
 

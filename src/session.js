@@ -11,6 +11,7 @@ export async function startSession({ headless }) {
   const control = await startControlServer();
   const extensionPath = prepareExtension(control.url);
   let browser;
+  let browserInfo;
 
   async function close() {
     await browser?.close();
@@ -22,10 +23,11 @@ export async function startSession({ headless }) {
     const launch = BROWSER === "firefox" ? launchFirefox : launchChrome;
     browser = await launch({ extensionPath, headless });
     await control.waitForExtension();
+    browserInfo = await control.send("getBrowserInfo");
   } catch (e) {
     await close();
     throw e;
   }
 
-  return { control, browser, steering: createSteering(control), close };
+  return { control, browser, browserInfo, steering: createSteering(control), close };
 }

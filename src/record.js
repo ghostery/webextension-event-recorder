@@ -1,4 +1,4 @@
-import { saveEvents } from "./output.js";
+import { saveBrowser, saveEvents } from "./output.js";
 import { startSession } from "./session.js";
 import { COMPRESS, SCENARIO } from "./env.js";
 
@@ -24,9 +24,10 @@ try {
 
   const events = session.control.eventsBetween(recordingStart, Date.now());
 
-  saveEvents(SCENARIO, events, {
+  const recording = saveEvents(SCENARIO, events, {
     compress: COMPRESS,
   });
+  saveBrowser(session.browserInfo, [recording]);
 } finally {
   await session.close();
 }

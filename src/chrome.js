@@ -2,37 +2,14 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  Browser,
-  detectBrowserPlatform,
-  getInstalledBrowsers,
-  install,
-  resolveBuildId,
-  uninstall,
-} from "@puppeteer/browsers";
+import { Browser } from "@puppeteer/browsers";
 
+import { installLatestStable } from "./browsers.js";
 import { BINARY } from "./env.js";
-import { PROJECT_ROOT_PATH } from "./path.js";
-
-const cacheDir = path.join(PROJECT_ROOT_PATH, "node_modules", ".cache", "browsers");
-
-// Branded Chrome ignores --load-extension, Chrome for Testing still honours it
-async function installChromeForTesting() {
-  const browser = Browser.CHROME;
-  const buildId = await resolveBuildId(browser, detectBrowserPlatform(), "stable");
-  const { executablePath } = await install({ browser, buildId, cacheDir });
-
-  for (const installed of await getInstalledBrowsers({ cacheDir })) {
-    if (installed.browser === browser && installed.buildId !== buildId) {
-      await uninstall({ browser, buildId: installed.buildId, cacheDir });
-    }
-  }
-
-  return executablePath;
-}
 
 export async function launchChrome({ extensionPath, headless }) {
-  const executablePath = BINARY || (await installChromeForTesting());
+  // Branded Chrome ignores --load-extension, Chrome for Testing still honours it
+  const executablePath = BINARY || (await installLatestStable(Browser.CHROME));
   const profilePath = fs.mkdtempSync(path.join(os.tmpdir(), "webextension-event-recorder-chrome-"));
 
   fs.mkdirSync(path.join(profilePath, "Default"));

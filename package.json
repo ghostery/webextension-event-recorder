@@ -8,7 +8,9 @@
     "start.chrome": "node src/index.js chrome",
     "start.firefox": "node src/index.js firefox",
     "record.chrome": "node src/record.js chrome",
-    "record.firefox": "node src/record.js firefox"
+    "record.firefox": "node src/record.js firefox",
+    "check.chrome": "node src/check.js chrome",
+    "check.firefox": "node src/check.js firefox"
   },
   "author": "",
   "license": "ISC",
